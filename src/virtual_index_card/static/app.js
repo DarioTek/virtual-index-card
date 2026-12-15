@@ -528,6 +528,7 @@ function hydrateRichField(fieldEl) {
   const textarea = fieldEl.querySelector('textarea');
   const toolbar = fieldEl.querySelector('.fmt-toolbar');
   const editor = fieldEl.querySelector('.rich-editor');
+  const markdownToggle = fieldEl.querySelector('.markdown-mode-toggle');
   const counter = fieldEl.querySelector('.char-counter');
   const initialScript = fieldEl.querySelector('.initial-rich-doc');
   if (!textarea || !toolbar || !editor) return null;
@@ -547,11 +548,54 @@ function hydrateRichField(fieldEl) {
   let lastSelection = { startBlock: 0, startOffset: 0, endBlock: 0, endOffset: 0 };
   let pendingStyles = null;
   let isComposing = false;
+  let editingMarkdown = false;
 
   textarea.hidden = true;
   textarea.required = false;
   toolbar.hidden = false;
   editor.hidden = false;
+  if (markdownToggle) markdownToggle.hidden = false;
+
+  function updateCounter(plain) {
+    const count = trimmedPlainLength(plain);
+    if (counter) {
+      counter.textContent = `${count.toLocaleString()} / ${MAX_VISIBLE_CHARS.toLocaleString()}`;
+      counter.classList.toggle('is-over-limit', count > MAX_VISIBLE_CHARS);
+    }
+  }
+
+  function setMarkdownMode(enabled) {
+    if (enabled === editingMarkdown) return;
+    if (enabled) {
+      currentDoc = parseEditorToDoc(editor);
+      textarea.value = docToPlainText(currentDoc);
+      editingMarkdown = true;
+      editor.hidden = true;
+      toolbar.hidden = true;
+      textarea.hidden = false;
+      markdownToggle.textContent = 'Use formatting editor';
+      markdownToggle.setAttribute('aria-pressed', 'true');
+      updateCounter(textarea.value);
+      textarea.focus();
+      return;
+    }
+
+    currentDoc = plainTextToDoc(textarea.value);
+    editingMarkdown = false;
+    renderDocToEditor(editor, currentDoc);
+    textarea.hidden = true;
+    toolbar.hidden = false;
+    editor.hidden = false;
+    markdownToggle.textContent = 'Write with Markdown';
+    markdownToggle.setAttribute('aria-pressed', 'false');
+    syncMetadata();
+    editor.focus();
+  }
+
+  markdownToggle?.addEventListener('click', () => setMarkdownMode(!editingMarkdown));
+  textarea.addEventListener('input', () => {
+    if (editingMarkdown) updateCounter(textarea.value);
+  });
 
   function syncMetadata() {
     const plain = docToPlainText(currentDoc);
@@ -779,6 +823,7 @@ function hydrateRichField(fieldEl) {
     editor,
     captureSelection,
     getPayloadValue() {
+      if (editingMarkdown) return { plain: textarea.value, rich: null };
       currentDoc = parseEditorToDoc(editor);
       const plain = docToPlainText(currentDoc);
       return {
@@ -789,6 +834,12 @@ function hydrateRichField(fieldEl) {
     reset() {
       currentDoc = cloneDoc(initialDoc);
       pendingStyles = null;
+      editingMarkdown = false;
+      textarea.hidden = true;
+      toolbar.hidden = false;
+      editor.hidden = false;
+      markdownToggle.textContent = 'Write with Markdown';
+      markdownToggle.setAttribute('aria-pressed', 'false');
       lastSelection = { startBlock: 0, startOffset: 0, endBlock: 0, endOffset: 0 };
       renderDocToEditor(editor, currentDoc);
       syncMetadata();

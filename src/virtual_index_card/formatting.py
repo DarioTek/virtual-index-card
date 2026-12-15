@@ -264,8 +264,16 @@ def _render_runs(runs: list[dict[str, Any]]) -> Markup:
     return Markup("").join(parts)
 
 
-def render_card_face(text: str, rich_doc: dict[str, Any] | None = None) -> Markup:
-    """Render a card face as safe HTML phrasing markup using CSS classes."""
+def render_card_face(
+    text: str,
+    rich_doc: dict[str, Any] | None = None,
+    markdown: bool = False,
+) -> Markup:
+    """Render a card face safely; Markdown is opt-in for review views."""
+    if rich_doc is None and markdown:
+        from .markdown_rendering import render_markdown
+
+        return render_markdown(text)
     if rich_doc is None:
         return Markup('<span class="card-rich-content card-face-plain">{}</span>').format(text)
 

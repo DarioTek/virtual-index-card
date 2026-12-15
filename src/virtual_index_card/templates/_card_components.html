@@ -1,8 +1,8 @@
-{% macro card_faces(card) -%}
-<span class="card-inner">
-  <span class="card-face card-front">{{ render_card_face(card.front, card.front_rich) }}</span>
-  <span class="card-face card-back">{{ render_card_face(card.back, card.back_rich) }}</span>
-</span>
+{% macro card_faces(card, markdown=false) -%}
+<div class="card-inner">
+  <div class="card-face card-front">{{ render_card_face(card.front, card.front_rich, markdown) }}</div>
+  <div class="card-face card-back">{{ render_card_face(card.back, card.back_rich, markdown) }}</div>
+</div>
 {%- endmacro %}
 
 {% macro rich_editor_field(field_id, name, label_text, initial_text="", placeholder="", required=True, rich_doc=None) -%}
@@ -10,6 +10,7 @@
   <div class="rich-field-header">
     <label id="{{ field_id }}-label" for="{{ field_id }}">{{ label_text }}</label>
     <span class="char-counter muted" id="{{ field_id }}-counter" aria-live="polite">0 / 5,000</span>
+    <button type="button" class="markdown-mode-toggle secondary small" aria-pressed="false" hidden>Write with Markdown</button>
   </div>
   <div class="fmt-toolbar" role="toolbar" aria-label="{{ label_text }} formatting" aria-controls="{{ field_id }}-editor" hidden>
     <div class="fmt-group">

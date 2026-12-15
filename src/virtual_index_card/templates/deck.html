@@ -79,6 +79,7 @@
 
 <section class="editor" aria-labelledby="new-card-heading">
   <h2 id="new-card-heading">Add a card</h2>
+  <p class="markdown-help">Use the formatting tools or switch to Markdown. In Markdown mode, headings, **bold**, *italic*, lists, quotes, links, and inline code are rendered in review mode.</p>
   <form id="create-form" class="card-form" data-deck-id="{{ deck['id'] }}">
     {{ rich_editor_field("new-front", "front", "Front", placeholder="Question or prompt") }}
     {{ rich_editor_field("new-back", "back", "Back", placeholder="Answer or note") }}
@@ -114,5 +115,5 @@
 </section>
 {% endblock %}
 {% block scripts %}
-<script src="{{ url_for('static', path='/app.js') }}?v=formatting-1" defer></script>
+<script src="{{ url_for('static', path='/app.js') }}?v=markdown-1" defer></script>
 {% endblock %}

@@ -204,6 +204,23 @@ def test_invalid_rich_documents_are_rejected(bad_doc: dict) -> None:
         clean_card_side("", bad_doc, "Front")
 
 
+def test_markdown_renderer_supports_common_syntax_and_escapes_raw_html() -> None:
+    source = "# Recall\n\n**Bold** and *italic*, `code`, and:\n\n- first\n- second\n\n<script>alert(1)</script>"
+    rendered = str(render_card_face(source, markdown=True))
+
+    assert '<div class="markdown-content">' in rendered
+    assert "<h1>Recall</h1>" in rendered
+    assert "<strong>Bold</strong>" in rendered
+    assert "<em>italic</em>" in rendered
+    assert "<code>code</code>" in rendered
+    assert "<ul>" in rendered and "<li>first</li>" in rendered
+    assert "<script>" not in rendered
+    assert "&lt;script&gt;alert(1)&lt;/script&gt;" in rendered
+
+    unsafe_link = str(render_card_face("[click](javascript:alert(1))", markdown=True))
+    assert 'href="javascript:' not in unsafe_link
+
+
 def test_plain_and_rich_renderer_escapes_markup_like_text() -> None:
     plain_html = str(render_card_face("<script>alert(1)</script> & <b>tag</b>", None))
     assert "<script>" not in plain_html
