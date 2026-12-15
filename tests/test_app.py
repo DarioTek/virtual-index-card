@@ -442,7 +442,7 @@ def test_review_requires_authentication(client: TestClient) -> None:
     assert response.headers["location"] == "/login"
 
 
-def test_markdown_cards_render_as_html_only_in_review_mode(client: TestClient) -> None:
+def test_markdown_cards_render_as_html_in_previews_and_review_mode(client: TestClient) -> None:
     register(client, "alice")
     markdown_source = (
         "# Key idea\n\n**Important** and `exact`\n\n- first point\n- second point\n\nRICE: "
@@ -457,7 +457,9 @@ def test_markdown_cards_render_as_html_only_in_review_mode(client: TestClient) -
 
     management = client.get("/")
     assert "# Key idea" in management.text
-    assert "<h1>Key idea</h1>" not in management.text
+    assert "<h1>Key idea</h1>" in management.text
+    assert "<strong>Important</strong>" in management.text
+    assert "<mfrac>" in management.text
 
     review = client.get("/review")
     assert "<h1>Key idea</h1>" in review.text
