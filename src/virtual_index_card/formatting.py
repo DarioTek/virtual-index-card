@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from typing import Any
 
 from markupsafe import Markup, escape
@@ -269,6 +270,30 @@ def _render_runs(runs: list[dict[str, Any]], markdown: bool = False) -> Markup:
     return Markup("").join(parts)
 
 
+def _block_text(block: dict[str, Any]) -> str:
+    return "".join(run.get("text", "") for run in block.get("runs", []))
+
+
+def _pipe_table_cells(line: str) -> list[str] | None:
+    stripped = line.strip()
+    if "|" not in stripped:
+        return None
+    if stripped.startswith("|"):
+        stripped = stripped[1:]
+    if stripped.endswith("|"):
+        stripped = stripped[:-1]
+    return [cell.strip() for cell in stripped.split("|")]
+
+
+def _is_table_separator(line: str, columns: int) -> bool:
+    cells = _pipe_table_cells(line)
+    return bool(
+        cells
+        and len(cells) == columns
+        and all(re.fullmatch(r":?-{3,}:?", cell) for cell in cells)
+    )
+
+
 def render_card_face(
     text: str,
     rich_doc: dict[str, Any] | None = None,
@@ -287,6 +312,29 @@ def render_card_face(
     index = 0
     while index < len(blocks):
         block = blocks[index]
+        if markdown and block.get("type") == "paragraph" and index + 1 < len(blocks):
+            header = _block_text(block)
+            header_cells = _pipe_table_cells(header)
+            separator = _block_text(blocks[index + 1])
+            if (
+                header_cells
+                and len(header_cells) > 1
+                and blocks[index + 1].get("type") == "paragraph"
+                and _is_table_separator(separator, len(header_cells))
+            ):
+                table_lines = [header, separator]
+                index += 2
+                while index < len(blocks) and blocks[index].get("type") == "paragraph":
+                    row = _block_text(blocks[index])
+                    cells = _pipe_table_cells(row)
+                    if cells is None or len(cells) != len(header_cells):
+                        break
+                    table_lines.append(row)
+                    index += 1
+                from .markdown_rendering import render_markdown
+
+                rendered_blocks.append(render_markdown("\n".join(table_lines)))
+                continue
         if block.get("type") == "blockquote":
             quote_lines: list[Markup] = []
             while index < len(blocks) and blocks[index].get("type") == "blockquote":
@@ -307,6 +355,6 @@ def render_card_face(
             )
             index += 1
 
-    return Markup('<span class="card-rich-content">{}</span>').format(
+    return Markup('<div class="card-rich-content">{}</div>').format(
         Markup("").join(rendered_blocks)
     )

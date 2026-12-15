@@ -391,6 +391,18 @@ label { color: var(--ink-soft); font-size: 0.88rem; font-weight: 650; }
 .markdown-content h3, .markdown-content h4, .markdown-content h5, .markdown-content h6 { font-size: 1.12em; }
 .markdown-content ul, .markdown-content ol { margin: 0.45em 0; padding-left: 1.45em; }
 .markdown-content li + li { margin-top: 0.18em; }
+.markdown-content table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.86em;
+  text-align: left;
+}
+.markdown-content th, .markdown-content td {
+  padding: 0.3em 0.42em;
+  border: 1px solid #cbd5e1;
+  vertical-align: top;
+}
+.markdown-content th { background: rgb(15 118 110 / 8%); font-weight: 700; }
 .markdown-content blockquote {
   margin: 0.5em 0;
   padding: 0.35em 0.75em;

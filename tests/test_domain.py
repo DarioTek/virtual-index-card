@@ -230,6 +230,30 @@ def test_markdown_renderer_converts_latex_math_and_inline_markdown_in_rich_cards
     assert "<strong>High-Performance Computing</strong>" in rendered_rich
 
 
+def test_markdown_tables_render_in_rich_text_card_previews() -> None:
+    lines = [
+        "| Feature | Regular Computer | HPC Cluster |",
+        "|---------|------------------|-------------|",
+        "| CPUs/GPUs | Few | **Hundreds** to thousands |",
+        "| Processing | Single machine | Many machines in parallel |",
+    ]
+    rich_doc = {
+        "version": 1,
+        "blocks": [
+            {"type": "paragraph", "runs": [{"text": line}]}
+            for line in lines
+        ],
+    }
+
+    rendered = str(render_card_face("\n".join(lines), rich_doc, markdown=True))
+    assert "<table>" in rendered
+    assert "<th>Feature</th>" in rendered
+    assert "<th>Regular Computer</th>" in rendered
+    assert "<td>Few</td>" in rendered
+    assert "<strong>Hundreds</strong>" in rendered
+    assert "| Feature |" not in rendered
+
+
 def test_markdown_renderer_supports_common_syntax_and_escapes_raw_html() -> None:
     source = "# Recall\n\n**Bold** and *italic*, `code`, and:\n\n- first\n- second\n\n<script>alert(1)</script>"
     rendered = str(render_card_face(source, markdown=True))
