@@ -245,12 +245,17 @@ def deserialize_rich_document(raw: str | None) -> dict[str, Any] | None:
     return json.loads(raw)
 
 
-def _render_runs(runs: list[dict[str, Any]]) -> Markup:
+def _render_runs(runs: list[dict[str, Any]], markdown: bool = False) -> Markup:
     if not runs:
         return Markup("<br>")
     parts: list[Markup] = []
     for run in runs:
-        node: Markup | str = escape(run["text"])
+        if markdown:
+            from .markdown_rendering import render_inline_markdown
+
+            node: Markup | str = render_inline_markdown(run["text"])
+        else:
+            node = escape(run["text"])
         if run.get("underline"):
             node = Markup("<u>{}</u>").format(node)
         if run.get("italic"):
@@ -270,7 +275,7 @@ def render_card_face(
     markdown: bool = False,
 ) -> Markup:
     """Render a card face safely; Markdown is opt-in for review views."""
-    if rich_doc is None and markdown:
+    if markdown and rich_doc is None:
         from .markdown_rendering import render_markdown
 
         return render_markdown(text)
@@ -285,7 +290,7 @@ def render_card_face(
         if block.get("type") == "blockquote":
             quote_lines: list[Markup] = []
             while index < len(blocks) and blocks[index].get("type") == "blockquote":
-                line_html = _render_runs(blocks[index].get("runs", []))
+                line_html = _render_runs(blocks[index].get("runs", []), markdown=markdown)
                 quote_lines.append(
                     Markup('<span class="fmt-quote-line">{}</span>').format(line_html)
                 )
@@ -296,7 +301,7 @@ def render_card_face(
                 )
             )
         else:
-            line_html = _render_runs(block.get("runs", []))
+            line_html = _render_runs(block.get("runs", []), markdown=markdown)
             rendered_blocks.append(
                 Markup('<span class="fmt-block fmt-paragraph">{}</span>').format(line_html)
             )

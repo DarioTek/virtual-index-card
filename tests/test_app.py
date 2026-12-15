@@ -137,7 +137,7 @@ def test_users_can_create_and_select_independent_decks(client: TestClient) -> No
     second_page = client.get(created.headers["location"])
     assert "My Deck 2" in second_page.text
     assert f'id="create-form" class="card-form" data-deck-id="{second_deck_id}"' in second_page.text
-    assert "app.js?v=markdown-1" in second_page.text
+    assert "app.js?v=markdown-2" in second_page.text
     assert "first-deck card" not in second_page.text
     second_card_response = client.post(
         f"/api/cards?deck_id={second_deck_id}",
@@ -444,7 +444,10 @@ def test_review_requires_authentication(client: TestClient) -> None:
 
 def test_markdown_cards_render_as_html_only_in_review_mode(client: TestClient) -> None:
     register(client, "alice")
-    markdown_source = "# Key idea\n\n**Important** and `exact`\n\n- first point\n- second point"
+    markdown_source = (
+        "# Key idea\n\n**Important** and `exact`\n\n- first point\n- second point\n\nRICE: "
+        + r"\(\text{RICE Score}=\frac{\text{Reach}\times\text{Impact}}{\text{Effort}}\)"
+    )
     response = client.post(
         "/api/cards",
         json={"front": markdown_source, "back": "> A useful quote"},
@@ -462,6 +465,34 @@ def test_markdown_cards_render_as_html_only_in_review_mode(client: TestClient) -
     assert "<code>exact</code>" in review.text
     assert "<ul>" in review.text
     assert "<blockquote>" in review.text
+    assert "<math " in review.text and "<mfrac>" in review.text
+
+    # Cards already using the rich-text model can still contain Markdown markers.
+    rich_card = client.post(
+        "/api/cards",
+        json={
+            "front": "In AI, **HPC** stands for **High-Performance Computing**.",
+            "back": "Answer",
+            "front_rich": {
+                "version": 1,
+                "blocks": [
+                    {
+                        "type": "paragraph",
+                        "runs": [
+                            {"text": "In AI, "},
+                            {"text": "**HPC**", "bold": True},
+                            {"text": " stands for **High-Performance Computing**."},
+                        ],
+                    }
+                ],
+            },
+        },
+        headers=csrf_headers(client),
+    )
+    assert rich_card.status_code == 201
+    rich_review = client.get("/review?index=1")
+    assert "<strong>HPC</strong>" in rich_review.text
+    assert "<strong>High-Performance Computing</strong>" in rich_review.text
 
 
 def test_review_shows_one_card_and_cycles(client: TestClient) -> None:
