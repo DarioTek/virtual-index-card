@@ -79,6 +79,7 @@
 
 <section class="editor" aria-labelledby="new-card-heading">
   <h2 id="new-card-heading">Add a card</h2>
+  <p class="markdown-help">Use the formatting tools or switch to Markdown. Markdown supports headings, **bold**, *italic*, lists, quotes, links, and code. Write LaTeX math in $...$, $$...$$, \( ... \), or \[ ... \] to display equations in review mode.</p>
   <form id="create-form" class="card-form" data-deck-id="{{ deck['id'] }}">
     {{ rich_editor_field("new-front", "front", "Front", placeholder="Question or prompt") }}
     {{ rich_editor_field("new-back", "back", "Back", placeholder="Answer or note") }}
@@ -92,7 +93,7 @@
   <article class="card" data-card-id="{{ card.id }}">
     <button type="button" class="flip-button" aria-pressed="false"
             aria-label="Flip card {{ loop.index }}">
-      {{ card_faces(card) }}
+      {{ card_faces(card, markdown=true) }}
     </button>
     <div class="card-actions">
       <button type="button" class="edit-btn secondary small">Edit</button>
@@ -114,5 +115,5 @@
 </section>
 {% endblock %}
 {% block scripts %}
-<script src="{{ url_for('static', path='/app.js') }}?v=formatting-1" defer></script>
+<script src="{{ url_for('static', path='/app.js') }}?v=markdown-4" defer></script>
 {% endblock %}

@@ -204,6 +204,73 @@ def test_invalid_rich_documents_are_rejected(bad_doc: dict) -> None:
         clean_card_side("", bad_doc, "Front")
 
 
+def test_markdown_renderer_converts_latex_math_and_inline_markdown_in_rich_cards() -> None:
+    formula = r"RICE: \(\text{RICE Score}=\frac{\text{Reach}\times\text{Impact}\times\text{Confidence}}{\text{Effort}}\)"
+    rendered_formula = str(render_card_face(formula, markdown=True))
+    assert "<math " in rendered_formula
+    assert "<mfrac>" in rendered_formula
+    assert "<mtext>Reach</mtext>" in rendered_formula
+    assert "&#x000D7;" in rendered_formula
+
+    rich_doc = {
+        "version": 1,
+        "blocks": [
+            {
+                "type": "paragraph",
+                "runs": [
+                    {"text": "In AI, "},
+                    {"text": "**HPC**", "bold": True},
+                    {"text": " means **High-Performance Computing**."},
+                ],
+            }
+        ],
+    }
+    rendered_rich = str(render_card_face("", rich_doc, markdown=True))
+    assert "<strong>HPC</strong>" in rendered_rich
+    assert "<strong>High-Performance Computing</strong>" in rendered_rich
+
+
+def test_markdown_tables_render_in_rich_text_card_previews() -> None:
+    lines = [
+        "| Feature | Regular Computer | HPC Cluster |",
+        "|---------|------------------|-------------|",
+        "| CPUs/GPUs | Few | **Hundreds** to thousands |",
+        "| Processing | Single machine | Many machines in parallel |",
+    ]
+    rich_doc = {
+        "version": 1,
+        "blocks": [
+            {"type": "paragraph", "runs": [{"text": line}]}
+            for line in lines
+        ],
+    }
+
+    rendered = str(render_card_face("\n".join(lines), rich_doc, markdown=True))
+    assert "<table>" in rendered
+    assert "<th>Feature</th>" in rendered
+    assert "<th>Regular Computer</th>" in rendered
+    assert "<td>Few</td>" in rendered
+    assert "<strong>Hundreds</strong>" in rendered
+    assert "| Feature |" not in rendered
+
+
+def test_markdown_renderer_supports_common_syntax_and_escapes_raw_html() -> None:
+    source = "# Recall\n\n**Bold** and *italic*, `code`, and:\n\n- first\n- second\n\n<script>alert(1)</script>"
+    rendered = str(render_card_face(source, markdown=True))
+
+    assert '<div class="markdown-content">' in rendered
+    assert "<h1>Recall</h1>" in rendered
+    assert "<strong>Bold</strong>" in rendered
+    assert "<em>italic</em>" in rendered
+    assert "<code>code</code>" in rendered
+    assert "<ul>" in rendered and "<li>first</li>" in rendered
+    assert "<script>" not in rendered
+    assert "&lt;script&gt;alert(1)&lt;/script&gt;" in rendered
+
+    unsafe_link = str(render_card_face("[click](javascript:alert(1))", markdown=True))
+    assert 'href="javascript:' not in unsafe_link
+
+
 def test_plain_and_rich_renderer_escapes_markup_like_text() -> None:
     plain_html = str(render_card_face("<script>alert(1)</script> & <b>tag</b>", None))
     assert "<script>" not in plain_html

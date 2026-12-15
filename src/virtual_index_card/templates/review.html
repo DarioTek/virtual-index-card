@@ -33,7 +33,7 @@
   <article class="card review-card" data-card-id="{{ card.id }}">
     <button type="button" class="flip-button" aria-pressed="false"
             aria-label="Flip card to see the back">
-      {{ card_faces(card) }}
+      {{ card_faces(card, markdown=true) }}
     </button>
     <p class="flip-hint">Tap the card to flip it.</p>
   </article>
@@ -51,5 +51,5 @@
 {% endif %}
 {% endblock %}
 {% block scripts %}
-<script src="{{ url_for('static', path='/app.js') }}?v=formatting-1" defer></script>
+<script src="{{ url_for('static', path='/app.js') }}?v=markdown-4" defer></script>
 {% endblock %}

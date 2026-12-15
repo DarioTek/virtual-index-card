@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from typing import Any
 
 from markupsafe import Markup, escape
@@ -245,12 +246,17 @@ def deserialize_rich_document(raw: str | None) -> dict[str, Any] | None:
     return json.loads(raw)
 
 
-def _render_runs(runs: list[dict[str, Any]]) -> Markup:
+def _render_runs(runs: list[dict[str, Any]], markdown: bool = False) -> Markup:
     if not runs:
         return Markup("<br>")
     parts: list[Markup] = []
     for run in runs:
-        node: Markup | str = escape(run["text"])
+        if markdown:
+            from .markdown_rendering import render_inline_markdown
+
+            node: Markup | str = render_inline_markdown(run["text"])
+        else:
+            node = escape(run["text"])
         if run.get("underline"):
             node = Markup("<u>{}</u>").format(node)
         if run.get("italic"):
@@ -264,8 +270,45 @@ def _render_runs(runs: list[dict[str, Any]]) -> Markup:
     return Markup("").join(parts)
 
 
-def render_card_face(text: str, rich_doc: dict[str, Any] | None = None) -> Markup:
-    """Render a card face as safe HTML phrasing markup using CSS classes."""
+def _pipe_table_cells(line: str) -> list[str] | None:
+    stripped = line.strip()
+    if "|" not in stripped:
+        return None
+    if stripped.startswith("|"):
+        stripped = stripped[1:]
+    if stripped.endswith("|"):
+        stripped = stripped[:-1]
+    return [cell.strip() for cell in stripped.split("|")]
+
+
+def _is_table_separator(line: str, columns: int) -> bool:
+    cells = _pipe_table_cells(line)
+    return bool(
+        cells
+        and len(cells) == columns
+        and all(re.fullmatch(r":?-{3,}:?", cell) for cell in cells)
+    )
+
+
+def _contains_pipe_table(text: str) -> bool:
+    lines = text.splitlines()
+    for index in range(len(lines) - 1):
+        header = _pipe_table_cells(lines[index])
+        if header and _is_table_separator(lines[index + 1], len(header)):
+            return True
+    return False
+
+
+def render_card_face(
+    text: str,
+    rich_doc: dict[str, Any] | None = None,
+    markdown: bool = False,
+) -> Markup:
+    """Render a card face safely; Markdown is opt-in for review views."""
+    if markdown and (rich_doc is None or _contains_pipe_table(text)):
+        from .markdown_rendering import render_markdown
+
+        return render_markdown(text)
     if rich_doc is None:
         return Markup('<span class="card-rich-content card-face-plain">{}</span>').format(text)
 
@@ -277,7 +320,7 @@ def render_card_face(text: str, rich_doc: dict[str, Any] | None = None) -> Marku
         if block.get("type") == "blockquote":
             quote_lines: list[Markup] = []
             while index < len(blocks) and blocks[index].get("type") == "blockquote":
-                line_html = _render_runs(blocks[index].get("runs", []))
+                line_html = _render_runs(blocks[index].get("runs", []), markdown=markdown)
                 quote_lines.append(
                     Markup('<span class="fmt-quote-line">{}</span>').format(line_html)
                 )
@@ -288,12 +331,12 @@ def render_card_face(text: str, rich_doc: dict[str, Any] | None = None) -> Marku
                 )
             )
         else:
-            line_html = _render_runs(block.get("runs", []))
+            line_html = _render_runs(block.get("runs", []), markdown=markdown)
             rendered_blocks.append(
                 Markup('<span class="fmt-block fmt-paragraph">{}</span>').format(line_html)
             )
             index += 1
 
-    return Markup('<span class="card-rich-content">{}</span>').format(
+    return Markup('<div class="card-rich-content">{}</div>').format(
         Markup("").join(rendered_blocks)
     )
