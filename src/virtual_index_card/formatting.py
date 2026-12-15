@@ -270,10 +270,6 @@ def _render_runs(runs: list[dict[str, Any]], markdown: bool = False) -> Markup:
     return Markup("").join(parts)
 
 
-def _block_text(block: dict[str, Any]) -> str:
-    return "".join(run.get("text", "") for run in block.get("runs", []))
-
-
 def _pipe_table_cells(line: str) -> list[str] | None:
     stripped = line.strip()
     if "|" not in stripped:
@@ -294,13 +290,22 @@ def _is_table_separator(line: str, columns: int) -> bool:
     )
 
 
+def _contains_pipe_table(text: str) -> bool:
+    lines = text.splitlines()
+    for index in range(len(lines) - 1):
+        header = _pipe_table_cells(lines[index])
+        if header and _is_table_separator(lines[index + 1], len(header)):
+            return True
+    return False
+
+
 def render_card_face(
     text: str,
     rich_doc: dict[str, Any] | None = None,
     markdown: bool = False,
 ) -> Markup:
     """Render a card face safely; Markdown is opt-in for review views."""
-    if markdown and rich_doc is None:
+    if markdown and (rich_doc is None or _contains_pipe_table(text)):
         from .markdown_rendering import render_markdown
 
         return render_markdown(text)
@@ -312,29 +317,6 @@ def render_card_face(
     index = 0
     while index < len(blocks):
         block = blocks[index]
-        if markdown and block.get("type") == "paragraph" and index + 1 < len(blocks):
-            header = _block_text(block)
-            header_cells = _pipe_table_cells(header)
-            separator = _block_text(blocks[index + 1])
-            if (
-                header_cells
-                and len(header_cells) > 1
-                and blocks[index + 1].get("type") == "paragraph"
-                and _is_table_separator(separator, len(header_cells))
-            ):
-                table_lines = [header, separator]
-                index += 2
-                while index < len(blocks) and blocks[index].get("type") == "paragraph":
-                    row = _block_text(blocks[index])
-                    cells = _pipe_table_cells(row)
-                    if cells is None or len(cells) != len(header_cells):
-                        break
-                    table_lines.append(row)
-                    index += 1
-                from .markdown_rendering import render_markdown
-
-                rendered_blocks.append(render_markdown("\n".join(table_lines)))
-                continue
         if block.get("type") == "blockquote":
             quote_lines: list[Markup] = []
             while index < len(blocks) and blocks[index].get("type") == "blockquote":
