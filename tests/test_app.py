@@ -137,7 +137,7 @@ def test_users_can_create_and_select_independent_decks(client: TestClient) -> No
     second_page = client.get(created.headers["location"])
     assert "My Deck 2" in second_page.text
     assert f'id="create-form" class="card-form" data-deck-id="{second_deck_id}"' in second_page.text
-    assert "app.js?v=markdown-2" in second_page.text
+    assert "app.js?v=markdown-3" in second_page.text
     assert "first-deck card" not in second_page.text
     second_card_response = client.post(
         f"/api/cards?deck_id={second_deck_id}",
