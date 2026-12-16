@@ -26,12 +26,49 @@
     window.mermaid.initialize({
       startOnLoad: false,
       securityLevel: 'strict',
-      theme: 'neutral',
+      look: 'neo',
+      theme: 'base',
       htmlLabels: false,
-      flowchart: { htmlLabels: false },
+      themeVariables: {
+        background: 'transparent',
+        primaryColor: '#dbeafe',
+        primaryBorderColor: '#93c5fd',
+        primaryTextColor: '#1e293b',
+        secondaryColor: '#d1fae5',
+        secondaryBorderColor: '#6ee7b7',
+        secondaryTextColor: '#1e293b',
+        tertiaryColor: '#ede9fe',
+        tertiaryBorderColor: '#c4b5fd',
+        tertiaryTextColor: '#1e293b',
+        lineColor: '#475569',
+        edgeLabelBackground: '#f8fafc',
+        fontFamily: 'system-ui, -apple-system, sans-serif',
+      },
+      flowchart: { curve: 'basis', padding: 15, htmlLabels: false },
     });
 
-    window.mermaid.run({ nodes: diagrams }).catch((error) => {
+    function fitDiagramCards() {
+      const cards = new Set(diagrams.map((diagram) => diagram.closest('.card')).filter(Boolean));
+      cards.forEach((card) => {
+        const button = card.querySelector('.flip-button');
+        if (!button) return;
+        button.style.height = '';
+        const minimumHeight = button.getBoundingClientRect().height;
+        const contentHeight = Math.max(
+          ...Array.from(card.querySelectorAll('.card-face'), (face) => face.scrollHeight)
+        );
+        button.style.height = `${Math.ceil(Math.max(minimumHeight, contentHeight + 4))}px`;
+      });
+    }
+
+    window.mermaid.run({ nodes: diagrams }).then(() => {
+      fitDiagramCards();
+      let resizeTimer;
+      window.addEventListener('resize', () => {
+        window.clearTimeout(resizeTimer);
+        resizeTimer = window.setTimeout(fitDiagramCards, 120);
+      });
+    }).catch((error) => {
       // Mermaid leaves source text visible when a diagram is invalid. Keep the page usable.
       console.warn('Could not render a Mermaid card diagram.', error);
     });
