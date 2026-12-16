@@ -79,7 +79,7 @@
 
 <section class="editor" aria-labelledby="new-card-heading">
   <h2 id="new-card-heading">Add a card</h2>
-  <p class="markdown-help">Use the formatting tools or switch to Markdown. Markdown supports headings, **bold**, *italic*, lists, quotes, links, and code. Write LaTeX math in $...$, $$...$$, \( ... \), or \[ ... \] to display equations in review mode.</p>
+  <p class="markdown-help">Use the formatting tools or switch to Markdown. Markdown supports headings, **bold**, *italic*, lists, quotes, links, and code. Write LaTeX math in $...$, $$...$$, \( ... \), or \[ ... \] to display equations in review mode. For diagrams, start a fenced code block with <code>```mermaid</code>, such as <code>graph TD; A[Start] --&gt; B[Done]</code>.</p>
   <form id="create-form" class="card-form" data-deck-id="{{ deck['id'] }}">
     {{ rich_editor_field("new-front", "front", "Front", placeholder="Question or prompt") }}
     {{ rich_editor_field("new-back", "back", "Back", placeholder="Answer or note") }}
@@ -115,5 +115,6 @@
 </section>
 {% endblock %}
 {% block scripts %}
-<script src="{{ url_for('static', path='/app.js') }}?v=markdown-4" defer></script>
+<script src="{{ url_for('static', path='/mermaid-render.js') }}?v=mermaid-1" data-mermaid-src="{{ url_for('static', path='/mermaid.min.js') }}?v=12.4.1" defer></script>
+<script src="{{ url_for('static', path='/app.js') }}?v=markdown-5" defer></script>
 {% endblock %}

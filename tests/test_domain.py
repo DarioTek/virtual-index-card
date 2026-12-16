@@ -254,6 +254,17 @@ def test_markdown_tables_render_in_rich_text_card_previews() -> None:
     assert "| Feature |" not in rendered
 
 
+def test_markdown_renderer_preserves_mermaid_fences_for_browser_rendering() -> None:
+    source = "```mermaid\ngraph TD\n  A[Prompt] --> B[Answer]\n```"
+    rich_doc = {
+        "version": 1,
+        "blocks": [{"type": "paragraph", "runs": [{"text": source, "bold": True}]}],
+    }
+    rendered = str(render_card_face(source, rich_doc, markdown=True))
+    assert '<code class="language-mermaid">graph TD' in rendered
+    assert "A[Prompt] --&gt; B[Answer]" in rendered
+
+
 def test_markdown_renderer_supports_common_syntax_and_escapes_raw_html() -> None:
     source = "# Recall\n\n**Bold** and *italic*, `code`, and:\n\n- first\n- second\n\n<script>alert(1)</script>"
     rendered = str(render_card_face(source, markdown=True))
