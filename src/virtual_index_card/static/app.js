@@ -769,10 +769,9 @@ function hydrateRichField(fieldEl) {
   editor.addEventListener('keydown', (event) => {
     if ((event.ctrlKey || event.metaKey) && !event.altKey) {
       const key = event.key.toLowerCase();
-      if (key === 'b' || key === 'i' || key === 'u') {
+      if (key === 'u') {
         event.preventDefault();
-        const command = key === 'b' ? 'bold' : key === 'i' ? 'italic' : 'underline';
-        applyCommand(command, null, true);
+        applyCommand('underline', null, true);
         return;
       }
     }

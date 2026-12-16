@@ -137,7 +137,7 @@ def test_users_can_create_and_select_independent_decks(client: TestClient) -> No
     second_page = client.get(created.headers["location"])
     assert "My Deck 2" in second_page.text
     assert f'id="create-form" class="card-form" data-deck-id="{second_deck_id}"' in second_page.text
-    assert "app.js?v=markdown-5" in second_page.text
+    assert "app.js?v=markdown-6" in second_page.text
     assert "first-deck card" not in second_page.text
     second_card_response = client.post(
         f"/api/cards?deck_id={second_deck_id}",
@@ -650,8 +650,9 @@ def test_formatting_toolbar_accessibility_attributes_present(client: TestClient)
     assert page.text.count('role="toolbar"') == 4
     assert 'aria-label="Front formatting"' in page.text
     assert 'aria-label="Back formatting"' in page.text
-    for label in ("Bold", "Italic", "Underline"):
-        assert f'aria-label="{label}"' in page.text
+    assert 'aria-label="Underline"' in page.text
+    assert 'aria-label="Bold"' not in page.text
+    assert 'aria-label="Italic"' not in page.text
     assert 'data-command="blockquote"' not in page.text
     assert 'aria-label="Block quote"' not in page.text
     for color in ("Black", "Green", "Red", "Blue"):
