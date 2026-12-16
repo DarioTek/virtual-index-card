@@ -137,7 +137,7 @@ def test_users_can_create_and_select_independent_decks(client: TestClient) -> No
     second_page = client.get(created.headers["location"])
     assert "My Deck 2" in second_page.text
     assert f'id="create-form" class="card-form" data-deck-id="{second_deck_id}"' in second_page.text
-    assert "app.js?v=markdown-4" in second_page.text
+    assert "app.js?v=markdown-5" in second_page.text
     assert "first-deck card" not in second_page.text
     second_card_response = client.post(
         f"/api/cards?deck_id={second_deck_id}",
@@ -447,6 +447,7 @@ def test_markdown_cards_render_as_html_in_previews_and_review_mode(client: TestC
     markdown_source = (
         "# Key idea\n\n**Important** and `exact`\n\n- first point\n- second point\n\nRICE: "
         + r"\(\text{RICE Score}=\frac{\text{Reach}\times\text{Impact}}{\text{Effort}}\)"
+        + "\n\n```mermaid\ngraph TD\n  Idea --> Review\n```"
     )
     response = client.post(
         "/api/cards",
@@ -468,6 +469,9 @@ def test_markdown_cards_render_as_html_in_previews_and_review_mode(client: TestC
     assert "<ul>" in review.text
     assert "<blockquote>" in review.text
     assert "<math " in review.text and "<mfrac>" in review.text
+    assert '<code class="language-mermaid">graph TD' in review.text
+    assert "/mermaid-render.js" in review.text
+    assert "/mermaid.min.js" in review.text
 
     # Cards already using the rich-text model can still contain Markdown markers.
     rich_card = client.post(

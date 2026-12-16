@@ -299,13 +299,19 @@ def _contains_pipe_table(text: str) -> bool:
     return False
 
 
+def _contains_mermaid_fence(text: str) -> bool:
+    return any(line.strip().lower().startswith("```mermaid") for line in text.splitlines())
+
+
 def render_card_face(
     text: str,
     rich_doc: dict[str, Any] | None = None,
     markdown: bool = False,
 ) -> Markup:
     """Render a card face safely; Markdown is opt-in for review views."""
-    if markdown and (rich_doc is None or _contains_pipe_table(text)):
+    if markdown and (
+        rich_doc is None or _contains_pipe_table(text) or _contains_mermaid_fence(text)
+    ):
         from .markdown_rendering import render_markdown
 
         return render_markdown(text)
