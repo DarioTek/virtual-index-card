@@ -441,7 +441,7 @@ label { color: var(--ink-soft); font-size: 0.88rem; font-weight: 650; }
 .mermaid-diagram {
   max-width: 100%;
   margin: 0.65em auto;
-  overflow: auto;
+  overflow: visible;
   text-align: center;
 }
 .mermaid-diagram svg {
