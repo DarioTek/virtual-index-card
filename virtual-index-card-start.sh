@@ -24,7 +24,7 @@ export VIC_DATABASE_PATH="./data/virtual-index-card.sqlite3"
 # Bind to loopback only; Nginx (or another proxy) is the public entry point.
 # See docs/raspberry-pi-deployment.md and docs/operations.md.
 nohup uv run gunicorn virtual_index_card.app:app \
-  --workers 2 \
+  --workers 1 \
   --worker-class uvicorn_worker.UvicornWorker \
   --bind 127.0.0.1:10001 \
   --pid "$PROJECT_DIR/gunicorn.pid" \
